@@ -579,8 +579,11 @@ document.addEventListener('click', e => {
   }, 500);
 });
 
-// ========== CATEGORY CARD HOVER EFFECT (Cursor tilt) ==========
+// ========== CATEGORY CARD HOVER EFFECT (Cursor tilt — desktop only) ==========
+const isTouchDevice = () => window.matchMedia('(hover: none)').matches;
+
 $$('.cat-card, .vibe-card').forEach(card => {
+  if (isTouchDevice()) return; // skip on touch
   card.addEventListener('mousemove', e => {
     const rect = card.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -597,8 +600,9 @@ $$('.cat-card, .vibe-card').forEach(card => {
   });
 });
 
-// ========== PRODUCT CARD — 3D TILT ==========
+// ========== PRODUCT CARD — 3D TILT (desktop only) ==========
 $$('.product-card').forEach(card => {
+  if (isTouchDevice()) return; // skip on touch
   card.addEventListener('mousemove', e => {
     const rect = card.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
@@ -618,6 +622,30 @@ $$('.insta-item').forEach((el, i) => {
   el.style.transitionDelay = `${i * 60}ms`;
 });
 
+// ========== MOBILE: Horizontal scroll snap feedback ==========
+(function initMobileScrollSnap() {
+  const scroll = $('#productsScroll');
+  if (!scroll) return;
+  // Add padding so first/last card aren't flush to edge on mobile
+  function updateScrollPadding() {
+    if (window.innerWidth <= 768) {
+      scroll.style.paddingLeft  = '16px';
+      scroll.style.paddingRight = '16px';
+    } else {
+      scroll.style.paddingLeft  = '';
+      scroll.style.paddingRight = '';
+    }
+  }
+  updateScrollPadding();
+  window.addEventListener('resize', updateScrollPadding, { passive: true });
+})();
+
+// ========== RESIZE: Re-evaluate touch device ==========
+window.addEventListener('resize', () => {
+  // If user resizes to desktop width, re-check tilt eligibility
+  // (handled via CSS hover:none media query, JS just skips init)
+}, { passive: true });
+
 // ========== KEYBOARD NAVIGATION ==========
 document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') {
@@ -630,19 +658,21 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// ========== COLLECTION BANNER PARALLAX ==========
-window.addEventListener('scroll', () => {
-  const banners = $$('.collection-banner');
-  banners.forEach(banner => {
-    const rect = banner.getBoundingClientRect();
-    const img = banner.querySelector('img');
-    if (!img) return;
-    const progress = rect.top / window.innerHeight;
-    if (rect.top < window.innerHeight && rect.bottom > 0) {
-      img.style.transform = `scale(1.05) translateY(${progress * -12}px)`;
-    }
-  });
-}, { passive: true });
+// ========== COLLECTION BANNER PARALLAX (desktop only) ==========
+if (!isTouchDevice()) {
+  window.addEventListener('scroll', () => {
+    const banners = $$('.collection-banner');
+    banners.forEach(banner => {
+      const rect = banner.getBoundingClientRect();
+      const img = banner.querySelector('img');
+      if (!img) return;
+      const progress = rect.top / window.innerHeight;
+      if (rect.top < window.innerHeight && rect.bottom > 0) {
+        img.style.transform = `scale(1.05) translateY(${progress * -12}px)`;
+      }
+    });
+  }, { passive: true });
+}
 
 // ========== ANNOUNCE BAR PAUSE ON HOVER ==========
 (function() {
